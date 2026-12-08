@@ -20,8 +20,8 @@ ORDER_BOOK *orderbook_init(void) {
   if (book == NULL)
     return NULL;
 
-  book->bids = queue_create();
-  book->asks = queue_create();
+  book->bids = queue_create(MAX_HEAP);
+  book->asks = queue_create(MIN_HEAP);
   book->hash_table = ht_create(INITIAL_CAPACITY);
 
   if (book->bids == NULL || book->asks == NULL || book->hash_table == NULL) {

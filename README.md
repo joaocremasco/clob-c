@@ -6,13 +6,13 @@ This personal project is part of my studies in Computer Science at the Universit
 
 ## Implementation
 
-Orders contain an ID, side, price, and quantity. The order book keeps buy and sell orders in separate dynamically allocated singly linked FIFO queues. When an order arrives, the program compares it with orders at the front of the opposite queue and reduces quantities for any matches. Fully filled orders are removed; any remaining quantity is added to the queue for its side.
+Orders contain an ID, side, price, and quantity. The book uses an array-backed max-heap for bids and a min-heap for asks. At equal prices, the earlier-created order has priority. The command-line program creates orders in input order, so this preserves arrival order for ties. Each heap starts with 64 slots and doubles its capacity when full.
 
-Matching uses arrival order on each side, so an order at the front can block a better-priced order behind it. The program runs without printing the book or reporting executed trades. The public interfaces use opaque types for items, queues, the hash table, and the order book.
+An incoming order matches against the best-priced order on the opposite side while their prices cross. Fully filled resting orders are removed, and any remaining quantity on the incoming order is added to its side. The program runs without printing the book or reporting executed trades. The public interfaces use opaque types for items, queues, the hash table, and the order book.
 
 The book now maintains a hash index from order IDs to `ITEM` pointers. Orders with remaining quantity are added to the index on either side, and fully filled resting orders are removed from the index before their items are freed. The hash table uses open addressing with linear probing and starts with a fixed capacity of 1,024 entries. The order book API currently exposes the front of each queue. Lookup by ID is available through the hash table API.
 
-Enqueue and dequeue are O(1). Matching against `k` resting orders takes O(k) queue work, plus hash operations for orders added to or removed from the book.
+Reading the best price is O(1). With `n` orders in a heap, insertion is amortized O(log n), including occasional growth, and removing the best order is O(log n). Matching against `k` resting orders takes O(k log n) heap work in the worst case, plus hash operations for orders added to or removed from the book.
 
 ## Project files
 
@@ -20,7 +20,7 @@ Enqueue and dequeue are O(1). Matching against `k` resting orders takes O(k) que
 include/       Public headers for items, queues, the hash table, and the order book
 src/main.c     Command-line entry point and file input
 src/item.c     Order representation and accessors
-src/queue.c    Dynamic linked FIFO queue
+src/queue.c    Array-backed min-heap and max-heap priority queues
 src/hash_table.c Hash index from order IDs to item pointers
 src/orderbook.c Order book and matching logic
 ```
@@ -53,8 +53,8 @@ C 303 10.00 5
 
 ## Roadmap
 
-1. Implement heap-based priority queues for matching. Use a max-heap for bids and a min-heap for asks, with arrival order breaking ties at the same price. Keep the hash table as the index by order ID. Efficient cancellation will also require tracking where each order is stored in its heap.
-2. Evolve the book toward price levels indexed by tick. Represent prices as integer multiples of the minimum price increment and keep a FIFO queue at each occupied tick. The tick index locates a price level, and the hash index locates an individual order by ID.
+- Add cancellation by order ID. With the current heaps, efficient cancellation would also require tracking each order's heap position as entries move.
+- Evolve the book toward price levels indexed by tick. Represent prices as integer multiples of the minimum price increment and keep a FIFO queue at each occupied price level. The price tick index locates a level, and the hash index locates an individual order by ID. The current `item_get_tick` accessor returns the creation sequence used to break ties.
 
 ## License
 
