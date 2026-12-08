@@ -8,17 +8,20 @@ This personal project is part of my studies in Computer Science at the Universit
 
 Orders contain an ID, side, price, and quantity. The order book keeps buy and sell orders in separate dynamically allocated singly linked FIFO queues. When an order arrives, the program compares it with orders at the front of the opposite queue and reduces quantities for any matches. Fully filled orders are removed; any remaining quantity is added to the queue for its side.
 
-The queue is not sorted by price. Matching considers the front order first, even if a later order has a better price. The program currently does not print the book or report executed trades. Memory is managed with `malloc()` and `free()`, and the public interfaces use opaque structures for items, queues, and the order book.
+Matching uses arrival order on each side, so an order at the front can block a better-priced order behind it. The program runs without printing the book or reporting executed trades. The public interfaces use opaque types for items, queues, the hash table, and the order book.
 
-For an incoming order that matches against `k` queued orders, the matching loop takes O(k). Enqueue and dequeue are O(1). The implementation does not provide arbitrary order lookup or removal.
+The book now maintains a hash index from order IDs to `ITEM` pointers. Orders with remaining quantity are added to the index on either side, and fully filled resting orders are removed from the index before their items are freed. The hash table uses open addressing with linear probing and starts with a fixed capacity of 1,024 entries. The order book API currently exposes the front of each queue. Lookup by ID is available through the hash table API.
+
+Enqueue and dequeue are O(1). Matching against `k` resting orders takes O(k) queue work, plus hash operations for orders added to or removed from the book.
 
 ## Project files
 
 ```text
-include/       Public headers for items, queues, and the order book
+include/       Public headers for items, queues, the hash table, and the order book
 src/main.c     Command-line entry point and file input
 src/item.c     Order representation and accessors
 src/queue.c    Dynamic linked FIFO queue
+src/hash_table.c Hash index from order IDs to item pointers
 src/orderbook.c Order book and matching logic
 ```
 
@@ -27,8 +30,10 @@ src/orderbook.c Order book and matching logic
 Compile with GCC and C99:
 
 ```sh
-gcc -std=c99 -Wall -Wextra -Iinclude src/main.c src/item.c src/queue.c src/orderbook.c -o orderbook
+gcc -std=c99 -Wall -Wextra -Iinclude src/main.c src/item.c src/queue.c src/orderbook.c src/hash_table.c -o orderbook
 ```
+
+The repository includes `compile_flags.txt` so clangd can find the headers under `include/`.
 
 Run the program with an order file:
 
@@ -46,14 +51,10 @@ V 202 10.25 8
 C 303 10.00 5
 ```
 
-## Possible next steps
+## Roadmap
 
-These are ideas for further study and are not implemented yet:
-
-- Add a hash table to find orders by ID in O(1) average time. Cancellation would still need an efficient way to remove an order from its queue; a lookup table alone does not make arbitrary removal O(1).
-- Study heaps for price-based prioritization. Preserving FIFO order among equal prices and supporting arbitrary cancellation would require additional mechanisms.
-- Organize orders into price levels, with a queue at each price.
-- Compare alternative implementations and analyze their time complexity under defined workloads.
+1. Implement heap-based priority queues for matching. Use a max-heap for bids and a min-heap for asks, with arrival order breaking ties at the same price. Keep the hash table as the index by order ID. Efficient cancellation will also require tracking where each order is stored in its heap.
+2. Evolve the book toward price levels indexed by tick. Represent prices as integer multiples of the minimum price increment and keep a FIFO queue at each occupied tick. The tick index locates a price level, and the hash index locates an individual order by ID.
 
 ## License
 
