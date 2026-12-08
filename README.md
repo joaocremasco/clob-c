@@ -51,6 +51,18 @@ V 202 10.25 8
 C 303 10.00 5
 ```
 
+## Benchmark
+
+From the project root, build and run the queue benchmark on Linux.
+
+```sh
+gcc -std=c99 -O2 -Wall -Wextra -Iinclude \
+    bench/bench_queue.c src/queue.c src/item.c -o bench_queue
+./bench_queue
+```
+
+The benchmark reports the elapsed time for 10,000 removals from a prefilled max-heap. The timed loop also stores the returned pointers. Setup, price-time order validation, and cleanup happen outside the timed interval.
+
 ## Roadmap
 
 - Add cancellation by order ID. With the current heaps, efficient cancellation would also require tracking each order's heap position as entries move.
