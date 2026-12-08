@@ -74,15 +74,16 @@ static inline size_t heap_left(size_t i) { return 2 * i + 1; }
 static inline size_t heap_right(size_t i) { return 2 * i + 2; }
 
 static inline void fix_up(QUEUE *queue, size_t i) {
+  ITEM *target = queue->data[i];
   while (i > 0) {
     size_t parent = heap_parent(i);
-    if (!has_higher_priority(queue, queue->data[i],
-                             queue->data[parent]))
+    if (!has_higher_priority(queue, target, queue->data[parent]))
       break;
-
-    swap_items(&queue->data[i], &queue->data[parent]);
+    
+    queue->data[i] = queue->data[parent];
     i = parent;
   }
+  queue->data[i] = target;
 }
 
 bool queue_enqueue(QUEUE *queue, ITEM *item) {
@@ -91,7 +92,8 @@ bool queue_enqueue(QUEUE *queue, ITEM *item) {
 
   if (queue->size == queue->capacity) {
     size_t new_capacity = 2 * queue->capacity;
-    ITEM **temp = (ITEM **)realloc(queue->data, sizeof(*queue->data) * new_capacity);
+    ITEM **temp =
+        (ITEM **)realloc(queue->data, sizeof(*queue->data) * new_capacity);
     if (temp == NULL)
       return false;
     queue->data = temp;
@@ -105,21 +107,24 @@ bool queue_enqueue(QUEUE *queue, ITEM *item) {
 }
 
 static inline void fix_down(QUEUE *queue, size_t i) {
+  ITEM *target = queue->data[i];
   while (heap_left(i) < queue->size) {
     size_t left = heap_left(i);
-    size_t right = heap_right(i);
-    size_t best_child = left;
+    size_t right = left + 1;
 
-    if (right < queue->size &&
-        has_higher_priority(queue, queue->data[right], queue->data[left]))
-      best_child = right;
+    bool right_wins =
+        right < queue->size &&
+        has_higher_priority(queue, queue->data[right], queue->data[left]);
 
-    if (!has_higher_priority(queue, queue->data[best_child], queue->data[i]))
+    size_t best_child = left + right_wins;
+
+    if (!has_higher_priority(queue, queue->data[best_child], target))
       break;
 
-    swap_items(&queue->data[i], &queue->data[best_child]);
+    queue->data[i] = queue->data[best_child];
     i = best_child;
   }
+  queue->data[i] = target;
 }
 
 ITEM *queue_dequeue(QUEUE *queue) {
